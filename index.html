@@ -1,1 +1,81 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="theme-color" content="#0f766e"/><title>الصندوق التعاوني</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#075c4b" />
+  <title>مواقيت الصلاة والأذكار</title>
+  <style>
+    :root{--green:#075c4b;--green2:#0b7a63;--gold:#d4af37;--cream:#f7f4eb;--ink:#18332d;--card:#fff;--muted:#6f7e79}
+    *{box-sizing:border-box} body{margin:0;font-family:Tahoma,Arial,sans-serif;background:linear-gradient(150deg,#eaf5ef,#f8f4e7);color:var(--ink);min-height:100vh}
+    header{background:linear-gradient(135deg,var(--green),#0b8068);color:#fff;padding:34px 18px 58px;text-align:center;position:relative;overflow:hidden}
+    header:after{content:'۞';position:absolute;left:5%;top:-45px;font-size:180px;color:#ffffff12;transform:rotate(18deg)}
+    h1{margin:0 0 8px;font-size:clamp(27px,5vw,43px)} header p{margin:0;opacity:.88}
+    main{max-width:1000px;margin:-28px auto 35px;padding:0 16px;position:relative}
+    .panel{background:#ffffffee;border:1px solid #fff;border-radius:22px;box-shadow:0 12px 35px #143d3320;padding:19px}
+    .topline{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+    .location{font-weight:700}.date{color:var(--muted);font-size:14px}
+    button{border:0;border-radius:12px;padding:11px 14px;background:var(--green);color:#fff;cursor:pointer;font-weight:700}button:hover{background:var(--green2)}
+    .prayers{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:17px}
+    .prayer{background:#f4f8f5;border:1px solid #e2ece7;border-radius:16px;padding:15px 8px;text-align:center;transition:.2s}.prayer:hover{transform:translateY(-2px)}
+    .prayer.next{background:linear-gradient(145deg,var(--green),var(--green2));color:#fff;border-color:transparent;box-shadow:0 7px 20px #075c4b35}
+    .prayer .name{font-weight:700;margin-bottom:9px}.prayer .time{font-size:20px}.next-label{display:none;font-size:10px;opacity:.8;margin-top:5px}.next .next-label{display:block}
+    .status{text-align:center;color:var(--muted);padding-top:10px;font-size:13px}
+    .section-title{margin:28px 2px 13px;font-size:22px;color:var(--green)}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:13px}.tab{background:#e7f0ec;color:var(--green)}.tab.active{background:var(--green);color:#fff}
+    .adhkar{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}
+    .dhikr{background:var(--card);border-radius:18px;padding:18px;border:1px solid #e7e9e2;box-shadow:0 5px 15px #2e483b0b}.dhikr p{line-height:1.9;margin:0 0 14px}.dhikr small{color:var(--muted)}
+    .counter{display:flex;align-items:center;justify-content:space-between;margin-top:12px;border-top:1px solid #eee;padding-top:12px}.countbtn{min-width:84px;background:#eef6f2;color:var(--green)}.countbtn.done{background:#d8eee3;color:#326050}
+    footer{text-align:center;color:#73817c;font-size:12px;padding:12px 20px 30px}
+    @media(max-width:720px){.prayers{grid-template-columns:repeat(2,1fr)}.prayer:last-child{grid-column:span 2}.adhkar{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+<header><h1>مواقيت الصلاة والأذكار</h1><p>رفيق يومي بسيط للصلاة والذكر</p></header>
+<main>
+  <section class="panel">
+    <div class="topline"><div><div class="location" id="location">الرياض، السعودية</div><div class="date" id="dates">جاري تحميل التاريخ...</div></div><button id="locateBtn">استخدام موقعي</button></div>
+    <div class="prayers" id="prayers"></div><div class="status" id="status">جاري تحميل مواقيت الصلاة...</div>
+  </section>
+  <h2 class="section-title">الأذكار</h2>
+  <div class="tabs"><button class="tab active" data-kind="morning">أذكار الصباح</button><button class="tab" data-kind="evening">أذكار المساء</button><button class="tab" data-kind="after">بعد الصلاة</button></div>
+  <section class="adhkar" id="adhkar"></section>
+</main>
+<footer>المواقيت محسوبة إلكترونياً وقد تختلف دقائق قليلة عن تقويم المسجد المحلي.</footer>
+<script>
+const prayerNames={Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'};
+const dhikrData={
+ morning:[
+  ['أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.','مرة واحدة',1],
+  ['اللهم بك أصبحنا، وبك أمسينا، وبك نحيا، وبك نموت، وإليك النشور.','مرة واحدة',1],
+  ['سبحان الله وبحمده.','100 مرة',100],
+  ['رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً.','3 مرات',3]
+ ],
+ evening:[
+  ['أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير.','مرة واحدة',1],
+  ['اللهم بك أمسينا، وبك أصبحنا، وبك نحيا، وبك نموت، وإليك المصير.','مرة واحدة',1],
+  ['سبحان الله وبحمده.','100 مرة',100],
+  ['رضيت بالله رباً، وبالإسلام ديناً، وبمحمد ﷺ نبياً.','3 مرات',3]
+ ],
+ after:[
+  ['أستغفر الله.','3 مرات',3],
+  ['اللهم أنت السلام ومنك السلام، تباركت يا ذا الجلال والإكرام.','مرة واحدة',1],
+  ['سبحان الله.','33 مرة',33],['الحمد لله.','33 مرة',33],['الله أكبر.','33 مرة',33]
+ ]
+};
+let lastTimings={};
+function cleanTime(t){return (t||'--:--').split(' ')[0]}
+function renderPrayers(t){lastTimings=t;document.getElementById('prayers').innerHTML=Object.keys(prayerNames).map(k=>`<div class="prayer" id="p-${k}"><div class="name">${prayerNames[k]}</div><div class="time">${cleanTime(t[k])}</div><div class="next-label">الصلاة القادمة</div></div>`).join('');markNext()}
+function markNext(){document.querySelectorAll('.prayer').forEach(x=>x.classList.remove('next'));const now=new Date(),mins=now.getHours()*60+now.getMinutes();let next=null;for(const k of Object.keys(prayerNames)){let [h,m]=cleanTime(lastTimings[k]).split(':').map(Number);if(Number.isFinite(h)&&h*60+m>mins){next=k;break}}if(next)document.getElementById('p-'+next)?.classList.add('next')}
+async function loadTimes(lat=24.7136,lon=46.6753,label='الرياض، السعودية'){
+ const status=document.getElementById('status');status.textContent='جاري تحميل مواقيت الصلاة...';
+ try{const d=new Date();const ds=`${String(d.getDate()).padStart(2,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${d.getFullYear()}`;const url=`https://api.aladhan.com/v1/timings/${ds}?latitude=${lat}&longitude=${lon}&method=4`;const r=await fetch(url);if(!r.ok)throw Error();const j=await r.json();renderPrayers(j.data.timings);document.getElementById('location').textContent=label;const h=j.data.date.hijri,g=j.data.date.gregorian;document.getElementById('dates').textContent=`${g.weekday.en} ${g.date} • ${h.day} ${h.month.ar} ${h.year} هـ`;status.textContent='طريقة الحساب: أم القرى - مكة المكرمة';}
+ catch(e){status.textContent='تعذر تحميل المواقيت. تحقق من اتصال الإنترنت.';renderPrayers({})}
+}
+function renderAdhkar(kind='morning'){const box=document.getElementById('adhkar');box.innerHTML=dhikrData[kind].map(([text,label,max],i)=>`<article class="dhikr"><p>${text}</p><small>${label}</small><div class="counter"><span>العدد: <b id="c-${i}">0</b> / ${max}</span><button class="countbtn" data-i="${i}" data-max="${max}">تسبيح</button></div></article>`).join('');box.querySelectorAll('.countbtn').forEach(b=>b.onclick=()=>{let el=document.getElementById('c-'+b.dataset.i),n=Math.min(+el.textContent+1,+b.dataset.max);el.textContent=n;if(n==+b.dataset.max){b.textContent='تم ✓';b.classList.add('done')}})}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));t.classList.add('active');renderAdhkar(t.dataset.kind)});
+document.getElementById('locateBtn').onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>loadTimes(p.coords.latitude,p.coords.longitude,'موقعك الحالي'),()=>document.getElementById('status').textContent='تعذر الوصول للموقع. سيتم عرض مواقيت الرياض.');};
+renderAdhkar();loadTimes();setInterval(markNext,60000);
+</script>
+</body>
+</html>
